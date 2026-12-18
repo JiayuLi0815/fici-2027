@@ -1,3 +1,5 @@
+@import url("fonts.css");
+
 /* =========================================================
    2027 第二十四届中国文化产业新年论坛 — 官网样式
    配色取自主视觉与配色方案：
@@ -29,8 +31,8 @@
   --white:        #FFFFFF;
   --bg:           #F6F3FD;   /* 页面淡紫底 */
 
-  --sans: "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans SC",
-          "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Source Han Sans SC", "Noto Sans SC", "Noto Sans CJK SC",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   --maxw: 1120px;
   --nav-h: 68px;
