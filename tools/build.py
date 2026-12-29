@@ -100,7 +100,6 @@ FOOTER = """
 MEDIA_SHEET_HEAD = """
 <div class="h5-sheet-head">
   <a class="h5-sheet-title" href="media.html">媒体素材库</a>
-  <span class="h5-sheet-note">媒体内部链接</span>
 </div>
 """
 
@@ -118,9 +117,10 @@ def media_shell(filename, title, desc, body, page_class=""):
 <title>%s</title>
 <meta name="description" content="%s">
 <meta name="theme-color" content="#E79EE5">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/media.css?v=20261229f">
+<link rel="stylesheet" href="assets/media.css?v=20261229i">
 </head>
 <body id="top" class="is-media %s">
 
@@ -142,7 +142,7 @@ def media_shell(filename, title, desc, body, page_class=""):
   </main>
 </div>
 
-<script src="assets/media.js?v=20261229g"></script>
+<script src="assets/media.js?v=20261229i"></script>
 </body>
 </html>
 """ % (esc(title), esc(desc), esc(page_class), esc(MEDIA_HERO_ALT), body)
@@ -157,7 +157,8 @@ def shell(filename, title, desc, active, body, is_home=False, extra_head="", ext
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>%s</title>
 <meta name="description" content="%s">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/style.css">
 %s
 </head>
@@ -713,7 +714,7 @@ def build_media():
 <section class="h5-card h5-intro" id="intro">
   <h2>%s</h2>
   %s
-  <p class="h5-inline-link"><a href="media-detail.html?section=visual&type=materials&amp;id=key-visual">查看与下载主视觉原图 <span aria-hidden="true">→</span></a></p>
+  <p class="h5-inline-link"><a href="media-detail.html?section=visual&type=materials&amp;id=key-visual">下载主视觉原图 <span aria-hidden="true">→</span></a></p>
 </section>
 
 <section class="h5-card h5-overview" id="overview">
@@ -762,14 +763,13 @@ def build_media_list():
 
 <div class="media-list-top">
   <div class="media-tabs" id="mediaTabs" aria-label="素材类型"></div>
-  <p class="media-count" id="mediaCount"></p>
 </div>
 
 <div class="media-list" id="mediaList" aria-live="polite">
   <p class="media-loading">素材加载中……</p>
 </div>
 
-<p class="media-back"><a class="h5-back" href="media.html">← 返回媒体素材库</a></p>""" % MEDIA_SHEET_HEAD.strip()
+<p class="media-back"><a class="h5-back" href="media.html">← 返回</a></p>""" % MEDIA_SHEET_HEAD.strip()
     media_shell("media-list.html", "素材列表 | 媒体素材库 | %s" % SITE["name"],
                 "2027新年论坛媒体素材列表。", body, page_class="is-media-list")
 
@@ -787,7 +787,7 @@ def build_media_detail():
   <p class="media-loading">素材加载中……</p>
 </article>
 
-<p class="media-back" id="detailBack"><a class="h5-back" href="media.html">← 返回媒体素材库</a></p>""" % MEDIA_SHEET_HEAD.strip()
+<p class="media-back" id="detailBack"><a class="h5-back" href="media.html">← 返回</a></p>""" % MEDIA_SHEET_HEAD.strip()
     media_shell("media-detail.html", "素材详情 | 媒体素材库 | %s" % SITE["name"],
                 "2027新年论坛媒体素材详情。", body, page_class="is-media-detail")
 

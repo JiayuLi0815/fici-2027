@@ -85,7 +85,7 @@
     return '<div class="h5-empty">' +
       '<p class="h5-empty-title">' + esc(title) + '</p>' +
       '<p>' + esc(text) + '</p>' +
-      '<p class="h5-empty-action"><a class="btn-ghost" href="' + esc(backHref || 'media.html') + '">返回媒体素材库</a></p>' +
+      '<p class="h5-empty-action"><a class="btn-ghost" href="' + esc(backHref || 'media.html') + '">返回</a></p>' +
       '</div>';
   }
 
@@ -138,16 +138,6 @@
       '</section>';
     });
 
-    var others = data.sections.filter(function (s) { return dayIds.indexOf(s.group) === -1; });
-    if (others.length) {
-      html += '<section class="h5-day" aria-label="' + esc(data.otherLabel || '其他素材') + '">' +
-        '<header class="h5-day-head h5-day-head--plain">' +
-          '<span class="h5-day-name">' + esc(data.otherLabel || '其他素材') + '</span>' +
-        '</header>' +
-        others.map(forumHtml).join('') +
-      '</section>';
-    }
-
     sectionsEl.innerHTML = html;
 
     setupTabs();
@@ -158,10 +148,6 @@
     return '<a class="h5-entry' + (count ? '' : ' is-empty') + '" href="' + esc(listHref(sec, type)) + '">' +
       '<span class="h5-entry-body">' +
         '<span class="h5-entry-title">' + esc(g.short) + '</span>' +
-        (count
-          ? '<span class="h5-entry-desc">' + esc(g.desc) + '</span>' +
-            '<span class="h5-entry-n">' + count + ' 项</span>'
-          : '') +
       '</span>' +
       '<span class="h5-entry-go">' + CHEVRON + '</span>' +
     '</a>';
@@ -178,15 +164,37 @@
       return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
     });
 
+    var lock = -1;
+    var lockTimer = null;
+
+    function setActive(index) {
+      links.forEach(function (a, i) {
+        a.classList.toggle('is-active', i === index);
+      });
+    }
+
+    links.forEach(function (a, i) {
+      a.addEventListener('click', function () {
+        lock = i;
+        setActive(i);
+        clearTimeout(lockTimer);
+        lockTimer = setTimeout(function () { lock = -1; }, 1200);
+      });
+    });
+
     function spy() {
+      if (lock > -1) return;
+      var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (atBottom) {
+        setActive(links.length - 1);
+        return;
+      }
       var offset = nav.getBoundingClientRect().height + 32;
       var current = 0;
       for (var i = 0; i < targets.length; i++) {
         if (targets[i] && targets[i].getBoundingClientRect().top - offset <= 0) current = i;
       }
-      links.forEach(function (a, i) {
-        a.classList.toggle('is-active', i === current);
-      });
+      setActive(current);
     }
 
     window.addEventListener('scroll', spy, { passive: true });
@@ -226,12 +234,8 @@
     if ($('mediaTabs')) {
       $('mediaTabs').innerHTML = ['materials', 'reports'].map(function (t) {
         return '<a class="media-tab' + (t === type ? ' is-active' : '') + '" href="' + esc(listHref(sec, t)) + '">' +
-          esc(GROUPS[t].name) + '<span>' + groupItems(sec, t).length + '</span></a>';
+          esc(GROUPS[t].name) + '</a>';
       }).join('');
-    }
-
-    if ($('mediaCount')) {
-      $('mediaCount').textContent = items.length ? '共 ' + items.length + ' 项' : '';
     }
 
     if (!items.length) {
@@ -239,11 +243,6 @@
       listEl.insertAdjacentHTML('afterend',
         '<div class="h5-empty">' +
           '<p class="h5-empty-title">该板块素材正在整理</p>' +
-          '<p class="h5-empty-action">' +
-            '<a class="btn-ghost" href="' + esc(listHref(sec, type === 'materials' ? 'reports' : 'materials')) + '">' +
-              '查看' + esc(GROUPS[type === 'materials' ? 'reports' : 'materials'].name) +
-            '</a>' +
-          '</p>' +
         '</div>');
       return;
     }
@@ -295,7 +294,7 @@
         '<span class="crumb-now">' + esc(GROUPS[type].short) + '</span>';
     }
     if ($('detailBack')) {
-      $('detailBack').innerHTML = '<a class="h5-back" href="' + esc(listHref(sec, type)) + '">← 返回' + esc(sec.short || sec.name) + ' · ' + esc(GROUPS[type].short) + '</a>';
+      $('detailBack').innerHTML = '<a class="h5-back" href="' + esc(listHref(sec, type)) + '">← 返回</a>';
     }
 
     var html = '<div class="media-detail-meta">' +
