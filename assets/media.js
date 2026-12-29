@@ -145,7 +145,7 @@
 
   function entryCard(sec, type, count) {
     var g = (sec.labels && sec.labels[type]) || GROUPS[type];
-    return '<a class="h5-entry' + (count ? '' : ' is-empty') + '" href="' + esc(listHref(sec, type)) + '">' +
+    return '<a class="h5-entry" href="' + esc(listHref(sec, type)) + '">' +
       '<span class="h5-entry-body">' +
         '<span class="h5-entry-title">' + esc(g.short) + '</span>' +
       '</span>' +

@@ -142,7 +142,7 @@ def media_shell(filename, title, desc, body, page_class=""):
   </main>
 </div>
 
-<script src="assets/media.js?v=20261229j"></script>
+<script src="assets/media.js?v=20261229k"></script>
 </body>
 </html>
 """ % (esc(title), esc(desc), esc(page_class), esc(MEDIA_HERO_ALT), body)
