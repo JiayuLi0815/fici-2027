@@ -28,6 +28,7 @@ PUBLICATIONS = load("publications.json")
 GALLERY = load("gallery.json")
 HISTORY = load("history.json")
 SPEECHES = load("speeches.json")
+MEDIA = load("media.json")
 
 
 # ------------------------------------------------------------------ 公共部件
@@ -96,32 +97,18 @@ FOOTER = """
 )
 
 
-MEDIA_HEADER = """
-<header class="media-topbar">
-  <div class="media-topbar-inner">
-    <a class="media-brand" href="media.html">
-      <span class="media-brand-mark" aria-hidden="true">24</span>
-      <span class="media-brand-text">
-        <strong>2027 新年论坛 · 媒体素材库</strong>
-        <small>Media Library</small>
-      </span>
-    </a>
-    <span class="media-private">媒体内部链接</span>
-  </div>
-</header>
+MEDIA_SHEET_HEAD = """
+<div class="h5-sheet-head">
+  <a class="h5-sheet-title" href="media.html">媒体素材库</a>
+  <span class="h5-sheet-note">媒体内部链接</span>
+</div>
 """
 
-MEDIA_FOOTER = """
-<footer class="media-footer">
-  <div class="media-footer-inner">
-    <p>2027 中国文化产业新年论坛组委会</p>
-    <p>媒体素材库 · 仅供媒体报道使用</p>
-  </div>
-</footer>
-"""
+MEDIA_HERO_ALT = ("2027第二十四届中国文化产业新年论坛主视觉：新格局——多元共生与全球对话，"
+                  "2027.01.09–10 · 北京")
 
 
-def media_shell(filename, title, desc, body):
+def media_shell(filename, title, desc, body, page_class=""):
     doc = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -130,24 +117,35 @@ def media_shell(filename, title, desc, body):
 <meta name="robots" content="noindex, nofollow">
 <title>%s</title>
 <meta name="description" content="%s">
+<meta name="theme-color" content="#E79EE5">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/media.css">
+<link rel="stylesheet" href="assets/media.css?v=20261229f">
 </head>
-<body id="top" class="is-media">
+<body id="top" class="is-media %s">
 
+<div class="h5-page">
+  <header class="h5-hero">
+    <picture>
+      <source media="(min-width: 900px) and (orientation: landscape)" srcset="assets/key-visual-2027.jpg">
+      <img src="assets/media-hero.jpg" width="2250" height="1289" alt="%s">
+    </picture>
+  </header>
+
+  <main class="h5-sheet">
 %s
 
-<main>
-%s
-</main>
+    <footer class="h5-foot">
+      <p class="h5-foot-org">北京大学文化产业研究院</p>
+      <p class="h5-foot-en">BEIJING 2027</p>
+    </footer>
+  </main>
+</div>
 
-%s
-
-<script src="assets/media.js"></script>
+<script src="assets/media.js?v=20261229g"></script>
 </body>
 </html>
-""" % (esc(title), esc(desc), MEDIA_HEADER, body, MEDIA_FOOTER)
+""" % (esc(title), esc(desc), esc(page_class), esc(MEDIA_HERO_ALT), body)
     (ROOT / filename).write_text(doc, encoding="utf-8")
 
 
@@ -428,13 +426,13 @@ def forum_cards():
                 when = "%s %s" % (day["name"], slot["time"])
                 place = " · ".join(x for x in (when, it.get("venue")) if x)
                 detail = "　·　".join(x for x in (it.get("host"), it.get("desc")) if x)
+                detail_html = ('\n        <p>%s</p>' % esc(detail)) if detail else ""
                 cards.append("""
       <article class="forum-card">
         <span class="chip">%s</span>
         <h4>%s</h4>
-        <p class="arch-meta">%s</p>
-        <p>%s</p>
-      </article>""" % (esc(name), esc(theme), esc(place), esc(detail)))
+        <p class="arch-meta">%s</p>%s
+      </article>""" % (esc(name), esc(theme), esc(place), detail_html))
     return '<div class="forum-grid">%s\n    </div>' % "".join(cards)
 
 
@@ -684,93 +682,114 @@ def build_history():
 
 # ------------------------------------------------------------------ 媒体素材库
 
+MEDIA_TABS = [
+    ("intro", "简介"),
+    ("sec-main", "主论坛"),
+    ("sec-theme-01", "主题论坛"),
+    ("sec-young", "青年学者"),
+    ("sec-thinktank", "智库对话"),
+]
+
+
 def build_media():
-    body = page_hero(
-        '媒体素材',
-        "Media Library", "媒体素材库",
-        "2027 新年论坛各板块的图片、新闻稿件与相关报道，按板块集中归档，供官方媒体检索、预览和下载使用。"
-    ) + """
-<section class="section">
-  <div class="container">
+    intro = MEDIA["intro"]
+    paras = "\n      ".join("<p>%s</p>" % esc(t) for t in intro["paragraphs"])
+    overview = "\n      ".join(
+        '<div class="h5-ov-item"><dt>%s</dt><dd>%s</dd></div>' % (esc(o["k"]), esc(o["v"]))
+        for o in MEDIA["overview"]
+    )
+    tabs = []
+    for i, (anchor, label) in enumerate(MEDIA_TABS):
+        cls = " is-active" if i == 0 else ""
+        tabs.append('<a class="h5-tab%s" href="#%s">%s</a>' % (cls, esc(anchor), esc(label)))
 
-    <div class="media-toolbar">
-      <p class="media-updated">更新于 <span id="mediaUpdated">—</span></p>
-      <p class="media-total">共 <b id="mediaTotal">—</b> 项素材</p>
-      <p class="media-toolbar-note">媒体内部链接 · 仅供报道使用</p>
-    </div>
+    body = """<h1 class="h5-sr-only">媒体素材库</h1>
+%s
+<nav class="h5-tabs" id="mediaTabs" aria-label="页面导航">
+  %s
+</nav>
 
-    <nav class="media-jump" id="mediaJump" aria-label="按板块浏览素材"></nav>
+<div class="h5-top">
+<section class="h5-card h5-intro" id="intro">
+  <h2>%s</h2>
+  %s
+  <p class="h5-inline-link"><a href="media-detail.html?section=visual&type=materials&amp;id=key-visual">查看与下载主视觉原图 <span aria-hidden="true">→</span></a></p>
+</section>
 
-    <div class="media-sections" id="mediaSections" aria-live="polite">
-      <p class="media-loading">素材加载中……</p>
-    </div>
+<section class="h5-card h5-overview" id="overview">
+  <h2>论坛概览</h2>
+  <dl class="h5-ov-list">
+      %s
+  </dl>
+</section>
+</div>
 
-    <div class="media-empty" id="mediaError" hidden>
-      <p class="media-empty-title">素材暂时无法加载</p>
-      <p>请稍后刷新页面，或联系论坛组委会获取素材。</p>
-    </div>
+<div class="h5-sections" id="mediaSections" aria-live="polite">
+  <p class="media-loading">素材加载中……</p>
+</div>
 
-    <noscript>
-      <div class="media-empty">
-        <p class="media-empty-title">需要开启 JavaScript</p>
-        <p>开启后即可按板块浏览媒体素材。</p>
-      </div>
-    </noscript>
+<div class="h5-empty" id="mediaError" hidden>
+  <p class="h5-empty-title">素材暂时无法加载</p>
+  <p>请稍后刷新页面，或联系论坛组委会获取素材。</p>
+</div>
 
+<noscript>
+  <div class="h5-empty">
+    <p class="h5-empty-title">需要开启 JavaScript</p>
+    <p>开启后即可按分论坛浏览素材。</p>
   </div>
-</section>"""
+</noscript>""" % (
+        MEDIA_SHEET_HEAD.strip(),
+        "\n  ".join(tabs),
+        esc(intro["title"]),
+        paras,
+        overview,
+    )
     media_shell("media.html", "媒体素材库 | %s" % SITE["name"],
-                "2027第二十四届中国文化产业新年论坛媒体素材库：各板块现场图片、新闻稿件与相关报道，供官方媒体检索下载。",
-                body)
+                "2027第二十四届中国文化产业新年论坛媒体素材库：论坛简介、主视觉与各分论坛现场照片、新闻文稿入口。",
+                body, page_class="is-media-index")
 
 
 def build_media_list():
-    body = """
-<section class="page-hero">
-  <div class="container">
-    <p class="crumb" id="listCrumb"><a href="media.html">媒体素材</a></p>
-    <p class="eyebrow" id="listEyebrow">Media Library</p>
-    <h1 class="page-title" id="listTitle">素材列表</h1>
-    <span class="title-rule"><i></i><i></i><i></i></span>
-    <p class="page-lead" id="listLead"></p>
-  </div>
-</section>
-<section class="section">
-  <div class="container">
-    <div class="media-list-top">
-      <div class="media-tabs" id="mediaTabs"></div>
-      <p class="media-count" id="mediaCount"></p>
-    </div>
-    <div class="media-list" id="mediaList" aria-live="polite">
-      <p class="media-loading">素材加载中……</p>
-    </div>
-    <p class="media-back"><a class="btn-ghost" href="media.html">← 返回媒体素材库</a></p>
-  </div>
-</section>"""
+    body = """%s
+<nav class="h5-crumb" id="listCrumb" aria-label="当前位置"><a href="media.html">媒体素材库</a></nav>
+
+<header class="h5-card h5-page-head">
+  <p class="h5-page-kicker" id="listEyebrow">Media Library</p>
+  <h1 class="h5-page-title" id="listTitle">素材列表</h1>
+  <p class="h5-page-lead" id="listLead"></p>
+</header>
+
+<div class="media-list-top">
+  <div class="media-tabs" id="mediaTabs" aria-label="素材类型"></div>
+  <p class="media-count" id="mediaCount"></p>
+</div>
+
+<div class="media-list" id="mediaList" aria-live="polite">
+  <p class="media-loading">素材加载中……</p>
+</div>
+
+<p class="media-back"><a class="h5-back" href="media.html">← 返回媒体素材库</a></p>""" % MEDIA_SHEET_HEAD.strip()
     media_shell("media-list.html", "素材列表 | 媒体素材库 | %s" % SITE["name"],
-                "2027新年论坛媒体素材列表。", body)
+                "2027新年论坛媒体素材列表。", body, page_class="is-media-list")
 
 
 def build_media_detail():
-    body = """
-<section class="page-hero">
-  <div class="container">
-    <p class="crumb" id="detailCrumb"><a href="media.html">媒体素材</a></p>
-    <p class="eyebrow" id="detailEyebrow">Media Library</p>
-    <h1 class="page-title" id="detailTitle">素材详情</h1>
-    <span class="title-rule"><i></i><i></i><i></i></span>
-  </div>
-</section>
-<section class="section">
-  <div class="container media-detail-wrap">
-    <article class="media-detail" id="mediaDetail" aria-live="polite">
-      <p class="media-loading">素材加载中……</p>
-    </article>
-    <p class="media-back" id="detailBack"><a class="btn-ghost" href="media.html">← 返回媒体素材库</a></p>
-  </div>
-</section>"""
+    body = """%s
+<nav class="h5-crumb" id="detailCrumb" aria-label="当前位置"></nav>
+
+<header class="h5-card h5-page-head">
+  <p class="h5-page-kicker" id="detailEyebrow">Media Library</p>
+  <h1 class="h5-page-title" id="detailTitle">素材详情</h1>
+</header>
+
+<article class="h5-card media-detail" id="mediaDetail" aria-live="polite">
+  <p class="media-loading">素材加载中……</p>
+</article>
+
+<p class="media-back" id="detailBack"><a class="h5-back" href="media.html">← 返回媒体素材库</a></p>""" % MEDIA_SHEET_HEAD.strip()
     media_shell("media-detail.html", "素材详情 | 媒体素材库 | %s" % SITE["name"],
-                "2027新年论坛媒体素材详情。", body)
+                "2027新年论坛媒体素材详情。", body, page_class="is-media-detail")
 
 
 # ------------------------------------------------------------------ 构建

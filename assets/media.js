@@ -8,10 +8,11 @@
 
   var DATA_URL = 'content/media.json';
   var GROUPS = {
-    materials: { name: '活动简介及素材集锦', short: '素材集锦', desc: '现场图片、新闻稿件与可下载文件' },
-    reports: { name: '相关报道', short: '相关报道', desc: '官方媒体发布与转载报道' }
+    materials: { name: '照片与素材', short: '照片', desc: '现场图片与素材集锦' },
+    reports: { name: '文稿与报道', short: '文稿', desc: '新闻稿与相关报道' }
   };
   var KINDS = { image: '图片', gallery: '图集', article: '新闻稿', link: '报道', file: '文件' };
+  var CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
   var cache = null;
   var lightbox = null;
@@ -31,8 +32,6 @@
     try { return new URLSearchParams(location.search).get(name); }
     catch (e) { return null; }
   }
-
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
 
   function loadData() {
     if (!cache) {
@@ -83,64 +82,116 @@
   }
 
   function errorBlock(title, text, backHref) {
-    return '<div class="media-empty">' +
-      '<p class="media-empty-title">' + esc(title) + '</p>' +
+    return '<div class="h5-empty">' +
+      '<p class="h5-empty-title">' + esc(title) + '</p>' +
       '<p>' + esc(text) + '</p>' +
-      '<p class="media-empty-action"><a class="btn-ghost" href="' + esc(backHref || 'media.html') + '">返回媒体素材库</a></p>' +
+      '<p class="h5-empty-action"><a class="btn-ghost" href="' + esc(backHref || 'media.html') + '">返回媒体素材库</a></p>' +
       '</div>';
   }
 
   /* ---------- 媒体素材库首页 ---------- */
   function renderIndex(data) {
     var sectionsEl = $('mediaSections');
-    var jumpEl = $('mediaJump');
     if (!sectionsEl) return;
 
+    var days = data.days || [];
+    var dayIds = days.map(function (d) { return d.id; });
     var total = 0;
-    var jump = [];
-    var html = '';
 
-    data.sections.forEach(function (sec, i) {
+    function forumHtml(sec) {
       var m = groupItems(sec, 'materials').length;
       var r = groupItems(sec, 'reports').length;
       total += m + r;
-
-      jump.push('<a class="media-jump-link" href="#sec-' + esc(sec.id) + '" title="' + esc(sec.name) + '">' +
-        esc(sec.short || sec.name) + '<i>' + (m + r) + '</i></a>');
-
-      html += '<article class="media-sec" id="sec-' + esc(sec.id) + '">' +
-        '<header class="media-sec-head">' +
-          '<span class="media-sec-index" aria-hidden="true">' + pad(i + 1) + '</span>' +
-          '<div class="media-sec-title">' +
-            '<h2>' + esc(sec.name) + '</h2>' +
-            '<p class="media-sec-en">' + esc(sec.en || '') + '</p>' +
-          '</div>' +
-          '<p class="media-sec-lead">' + esc(sec.lead || '') + '</p>' +
-        '</header>' +
-        '<div class="media-entries">' +
+      var times = sec.times || (sec.time ? [sec.time] : []);
+      return '<article class="h5-forum" id="sec-' + esc(sec.id) + '">' +
+        '<div class="h5-forum-card">' +
+          (sec.tag ? '<p class="h5-forum-tag">' + esc(sec.tag) + '</p>' : '') +
+          '<h3 class="h5-forum-title">' + esc(sec.title || sec.name) + '</h3>' +
+          (times.length
+            ? '<div class="h5-forum-times">' + times.map(function (t) {
+                return '<span class="h5-forum-time">' + esc(t) + '</span>';
+              }).join('') + '</div>'
+            : '') +
+          (sec.place ? '<p class="h5-forum-place">' + esc(sec.place) + '</p>' : '') +
+        '</div>' +
+        '<div class="h5-entries">' +
           entryCard(sec, 'materials', m) +
           entryCard(sec, 'reports', r) +
         '</div>' +
       '</article>';
+    }
+
+    var html = '';
+
+    days.forEach(function (day) {
+      var list = data.sections.filter(function (s) { return s.group === day.id; });
+      if (!list.length) return;
+      html += '<section class="h5-day" aria-label="' + esc(day.label) + '">' +
+        '<header class="h5-day-head">' +
+          '<span class="h5-day-date">' + esc(day.date) + '</span>' +
+          '<span class="h5-day-info">' +
+            '<b>' + esc(day.label) + '</b>' +
+            (day.sub ? '<em>' + esc(day.sub) + '</em>' : '') +
+          '</span>' +
+        '</header>' +
+        list.map(forumHtml).join('') +
+      '</section>';
     });
 
-    sectionsEl.innerHTML = html;
-    jumpEl.innerHTML = jump.join('');
+    var others = data.sections.filter(function (s) { return dayIds.indexOf(s.group) === -1; });
+    if (others.length) {
+      html += '<section class="h5-day" aria-label="' + esc(data.otherLabel || '其他素材') + '">' +
+        '<header class="h5-day-head h5-day-head--plain">' +
+          '<span class="h5-day-name">' + esc(data.otherLabel || '其他素材') + '</span>' +
+        '</header>' +
+        others.map(forumHtml).join('') +
+      '</section>';
+    }
 
-    if ($('mediaUpdated')) $('mediaUpdated').textContent = data.updated || '—';
-    if ($('mediaTotal')) $('mediaTotal').textContent = total;
+    sectionsEl.innerHTML = html;
+
+    setupTabs();
   }
 
   function entryCard(sec, type, count) {
-    var g = GROUPS[type];
-    return '<a class="media-entry' + (count ? '' : ' is-empty') + '" href="' + esc(listHref(sec, type)) + '">' +
-      '<span class="media-entry-top">' +
-        '<span class="media-entry-k">' + esc(g.name) + '</span>' +
-        '<span class="media-entry-n">' + (count ? count + ' 项' : '暂无') + '</span>' +
+    var g = (sec.labels && sec.labels[type]) || GROUPS[type];
+    return '<a class="h5-entry' + (count ? '' : ' is-empty') + '" href="' + esc(listHref(sec, type)) + '">' +
+      '<span class="h5-entry-body">' +
+        '<span class="h5-entry-title">' + esc(g.short) + '</span>' +
+        (count
+          ? '<span class="h5-entry-desc">' + esc(g.desc) + '</span>' +
+            '<span class="h5-entry-n">' + count + ' 项</span>'
+          : '') +
       '</span>' +
-      '<span class="media-entry-d">' + esc(g.desc) + '</span>' +
-      '<span class="media-entry-go">' + (count ? '查看' : '进入') + ' <span aria-hidden="true">→</span></span>' +
+      '<span class="h5-entry-go">' + CHEVRON + '</span>' +
     '</a>';
+  }
+
+  function setupTabs() {
+    var nav = $('mediaTabs');
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll('.h5-tab'));
+    if (!links.length) return;
+
+    var targets = links.map(function (a) {
+      var href = a.getAttribute('href') || '';
+      return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+    });
+
+    function spy() {
+      var offset = nav.getBoundingClientRect().height + 32;
+      var current = 0;
+      for (var i = 0; i < targets.length; i++) {
+        if (targets[i] && targets[i].getBoundingClientRect().top - offset <= 0) current = i;
+      }
+      links.forEach(function (a, i) {
+        a.classList.toggle('is-active', i === current);
+      });
+    }
+
+    window.addEventListener('scroll', spy, { passive: true });
+    window.addEventListener('resize', spy);
+    spy();
   }
 
   /* ---------- 素材列表 ---------- */
@@ -153,7 +204,8 @@
     var type = param('type');
     if (type !== 'materials' && type !== 'reports') type = 'materials';
     if (!sec) {
-      listEl.innerHTML = errorBlock('未找到该板块', '该板块可能已调整，请返回素材库重新选择。');
+      listEl.innerHTML = '';
+      listEl.insertAdjacentHTML('afterend', errorBlock('未找到该板块', '该板块可能已调整，请返回素材库重新选择。'));
       return;
     }
 
@@ -164,10 +216,10 @@
     document.title = sec.name + ' · ' + g.name + ' | 媒体素材库';
     if ($('listTitle')) $('listTitle').textContent = sec.name;
     if ($('listEyebrow')) $('listEyebrow').textContent = g.name;
-    if ($('listLead')) $('listLead').textContent = sec.lead || '';
+    if ($('listLead')) $('listLead').textContent = '';
     if ($('listCrumb')) {
       $('listCrumb').innerHTML =
-        '<a href="media.html">媒体素材</a><span>/</span>' +
+        '<a href="media.html">媒体素材库</a><span>/</span>' +
         '<span class="crumb-now">' + esc(sec.name) + '</span>';
     }
 
@@ -183,15 +235,16 @@
     }
 
     if (!items.length) {
-      listEl.innerHTML = '<div class="media-empty">' +
-        '<p class="media-empty-title">该板块素材正在整理</p>' +
-        '<p>素材上传后将在此更新，供媒体报道使用。</p>' +
-        '<p class="media-empty-action">' +
-          '<a class="btn-ghost" href="' + esc(listHref(sec, type === 'materials' ? 'reports' : 'materials')) + '">' +
-            '查看' + esc(GROUPS[type === 'materials' ? 'reports' : 'materials'].name) +
-          '</a>' +
-        '</p>' +
-      '</div>';
+      listEl.innerHTML = '';
+      listEl.insertAdjacentHTML('afterend',
+        '<div class="h5-empty">' +
+          '<p class="h5-empty-title">该板块素材正在整理</p>' +
+          '<p class="h5-empty-action">' +
+            '<a class="btn-ghost" href="' + esc(listHref(sec, type === 'materials' ? 'reports' : 'materials')) + '">' +
+              '查看' + esc(GROUPS[type === 'materials' ? 'reports' : 'materials'].name) +
+            '</a>' +
+          '</p>' +
+        '</div>');
       return;
     }
 
@@ -237,12 +290,12 @@
     if ($('detailEyebrow')) $('detailEyebrow').textContent = (KINDS[item.kind] || '素材') + ' · ' + GROUPS[type].short;
     if ($('detailCrumb')) {
       $('detailCrumb').innerHTML =
-        '<a href="media.html">媒体素材</a><span>/</span>' +
-        '<a href="' + esc(listHref(sec, type)) + '">' + esc(sec.name) + '</a><span>/</span>' +
+        '<a href="media.html">媒体素材库</a><span>/</span>' +
+        '<a href="' + esc(listHref(sec, type)) + '">' + esc(sec.short || sec.name) + '</a><span>/</span>' +
         '<span class="crumb-now">' + esc(GROUPS[type].short) + '</span>';
     }
     if ($('detailBack')) {
-      $('detailBack').innerHTML = '<a class="btn-ghost" href="' + esc(listHref(sec, type)) + '">← 返回' + esc(sec.name) + GROUPS[type].short + '</a>';
+      $('detailBack').innerHTML = '<a class="h5-back" href="' + esc(listHref(sec, type)) + '">← 返回' + esc(sec.short || sec.name) + ' · ' + esc(GROUPS[type].short) + '</a>';
     }
 
     var html = '<div class="media-detail-meta">' +
@@ -262,7 +315,7 @@
 
     if (item.images && item.images.length) {
       html += '<section class="media-gallery-sec"><h2>图片素材</h2>' +
-        '<div class="media-gallery' + (item.images.length === 1 ? ' is-single' : '') + '">' +
+        '<div class="media-gallery">' +
           item.images.map(function (img, i) {
             return '<figure class="media-shot">' +
               '<button class="media-shot-btn" type="button" data-index="' + i + '" aria-label="放大查看：' + esc(img.cap || '素材图片') + '">' +
@@ -421,7 +474,11 @@
       else if ($('mediaDetail')) renderDetail(data);
     }).catch(function (err) {
       var target = $('mediaSections') || $('mediaList') || $('mediaDetail');
-      if (target) target.innerHTML = errorBlock('素材暂时无法加载', '请稍后刷新页面，或联系论坛组委会获取素材。');
+      if (target) {
+        if (target.id === 'mediaSections') target.innerHTML = '';
+        else target.innerHTML = '';
+        target.insertAdjacentHTML('afterend', errorBlock('素材暂时无法加载', '请稍后刷新页面，或联系论坛组委会获取素材。'));
+      }
       if (window.console && console.error) console.error('[media] 数据加载失败：', err);
     });
   }
