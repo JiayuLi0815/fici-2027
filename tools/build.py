@@ -142,7 +142,7 @@ def media_shell(filename, title, desc, body, page_class=""):
   </main>
 </div>
 
-<script src="assets/media.js?v=20261229i"></script>
+<script src="assets/media.js?v=20261229j"></script>
 </body>
 </html>
 """ % (esc(title), esc(desc), esc(page_class), esc(MEDIA_HERO_ALT), body)
@@ -747,7 +747,7 @@ def build_media():
         overview,
     )
     media_shell("media.html", "媒体素材库 | %s" % SITE["name"],
-                "2027第二十四届中国文化产业新年论坛媒体素材库：论坛简介、主视觉与各分论坛现场照片、新闻文稿入口。",
+                "2027第二十四届中国文化产业新年论坛媒体素材库：论坛简介、主视觉与各分论坛活动简介、素材集锦入口。",
                 body, page_class="is-media-index")
 
 

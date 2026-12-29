@@ -8,8 +8,8 @@
 
   var DATA_URL = 'content/media.json';
   var GROUPS = {
-    materials: { name: '照片与素材', short: '照片', desc: '现场图片与素材集锦' },
-    reports: { name: '文稿与报道', short: '文稿', desc: '新闻稿与相关报道' }
+    materials: { name: '活动简介', short: '活动简介', desc: '' },
+    reports: { name: '素材集锦', short: '素材集锦', desc: '' }
   };
   var KINDS = { image: '图片', gallery: '图集', article: '新闻稿', link: '报道', file: '文件' };
   var CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
